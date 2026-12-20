@@ -1,0 +1,48 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <link rel="icon" href="/ui/upgrade.svg" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Upgrade Languages Academy{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+{% block content %}
+    {% if user.is_authenticated %}
+        {% include 'dashboard.html' %}
+    {% else %}
+        <main class="login">
+            <form class="box" method="post">
+                {% csrf_token %}
+                <div class="brand"><img src="/ui/upgrade.svg" alt=""><b>UPGRADE<em>LANGUAGES ACADEMY</em></b></div>
+                <select aria-label="Language" onchange="localStorage.lang=this.value;location.reload()">
+                    <option value="uz">O‘zbekcha</option>
+                    <option value="ru">Русский</option>
+                    <option value="en">English</option>
+                </select>
+                <label><span>Login</span><input name="username" required autocomplete="username"></label>
+                <label><span>Parol</span><input name="password" type="password" required autocomplete="current-password"></label>
+                {% if failed %}<small class="negative">!</small>{% endif %}
+                <button class="primary">Kirish</button>
+            </form>
+        </main>
+        <script>
+            const lang=localStorage.lang || 'ru';
+            document.documentElement.lang = lang;
+            document.querySelector('select').value=lang;
+            const labels=({
+                uz:['Login','Parol','Kirish','Login yoki parol noto‘g‘ri'],
+                ru:['Логин','Пароль','Войти','Неверный логин или пароль'],
+                en:['Username','Password','Sign in','Invalid credentials']
+            })[lang];
+            ['label span','label+label span','button','small'].forEach((selector,index)=>{
+                const element=document.querySelector(selector);
+                if(element) element.textContent=labels[index];
+            });
+        </script>
+    {% endif %}
+{% endblock %}
+</body>
+</html>

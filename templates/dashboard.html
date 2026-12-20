@@ -1,0 +1,17 @@
+{% load static %}
+{{ dashboard|json_script:'initial-state' }}
+<div id="erp" data-django="true">
+    <div class="loading">UPGRADE</div>
+    <noscript>
+        <section class="box">
+            <h1>Upgrade Languages Academy · {{ dashboard.me.name }}</h1>
+            {% if user.role == 'superadmin' or user.role == 'admin' %}
+            <p>O‘quvchilar: {{ dashboard.students|length }} · Guruhlar: {{ dashboard.groups|length }}</p>
+            <h2>O‘qituvchilar reytingi</h2>
+            <ol>{% for teacher in dashboard.teachers %}<li>{{ teacher.name }} · {{ teacher.rating }}</li>{% endfor %}</ol>
+            {% endif %}
+            <p>JavaScript kerak · Включите JavaScript · Enable JavaScript</p>
+        </section>
+    </noscript>
+</div>
+<script src="{% static 'app.js' %}" defer></script>
