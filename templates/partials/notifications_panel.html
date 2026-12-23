@@ -1,0 +1,45 @@
+{% load i18n %}
+<div id="notif-panel" class="notifPanel">
+  <div class="notifTop">
+    <div class="notifPushRow">
+      <button type="button" class="tab" id="push-toggle-btn" data-push-toggle="1">
+        <span class="pushDot"></span>
+        <span data-push-label>{% trans "Включить уведомления" %}</span>
+      </button>
+      <span id="notif-loading" class="htmx-indicator inlineSpinner" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      </span>
+    </div>
+    {% if unread_count %}
+      <button type="button"
+              class="more"
+              hx-post="/api/notifications/read-all"
+              hx-target="#notif-panel"
+              hx-swap="outerHTML"
+              hx-indicator="#notif-loading">
+        {% trans "Прочитать все" %}
+      </button>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+    <div class="notifList">
+      {% for n in notifications %}
+        <button type="button"
+                class="notifItem {% if not n.is_read %}unread{% endif %}"
+                data-notif-id="{{ n.id }}"
+                data-action-url="{{ n.action_url|default:'' }}">
+          <div class="notifMeta">
+            <span class="badge {% if n.category == 'payment' %}warning{% elif n.category == 'rating' %}negative{% else %}positive{% endif %}">{{ n.get_category_display }}</span>
+            <time class="muted">{{ n.created_at|date:"d.m H:i" }}</time>
+            {% if not n.is_read %}<i class="unreadDot" aria-hidden="true"></i>{% endif %}
+          </div>
+          <strong>{{ n.title }}</strong>
+          <p>{{ n.body }}</p>
+        </button>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">{% trans "Нет уведомлений" %}</div>
+  {% endif %}
+</div>

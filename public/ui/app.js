@@ -25,11 +25,13 @@
   function theme() {
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.lang = lang;
+    document.cookie =
+      "django_language=" +
+      encodeURIComponent(lang) +
+      "; path=/; max-age=31536000; SameSite=Lax";
   }
   theme();
-  const demo = !root.dataset.django,
-    role = () => sessionStorage.role || "superadmin",
-    url = () => "/api/erp" + (demo ? "?role=" + role() : "");
+  const url = () => "/api/erp";
   const scripts = ["lang", "icons", "chart", "htmx"].map(
     (n) =>
       new Promise((resolve, reject) => {
@@ -40,9 +42,7 @@
         document.head.append(s);
       }),
   );
-  const initial = demo
-    ? fetch(url(), { cache: "no-store" }).then((r) => r.json())
-    : JSON.parse($("#initial-state").textContent);
+  const initial = JSON.parse($("#initial-state").textContent);
   const t = (k) => window.words?.[k]?.[["uz", "ru", "en"].indexOf(lang)] ?? k,
     E = (v) =>
       String(v ?? "").replace(
@@ -144,7 +144,7 @@
             ]),
         ...(!teacher ? [["certs", "award"]] : []),
       ],
-      ...(!teacher
+      ...(me.role === "superadmin"
         ? [
             [
               "finance",
@@ -155,6 +155,21 @@
         : []),
       ...(me.role === "superadmin" ? [["system", ["audit", "history"]]] : []),
     ];
+    syncNotificationBell();
+  }
+  function syncNotificationBell() {
+    const bell = document.querySelector('[data-a="notifications"]');
+    if (!bell) return;
+    let dot = bell.querySelector("i");
+    const hasUnread = (db?.unread_notifications || 0) > 0 ||
+      (admin && db?.tasks?.some((task) => !task.done));
+    if (hasUnread && !dot) {
+      dot = document.createElement("i");
+      bell.append(dot);
+    } else if (!hasUnread && dot) {
+      dot.remove();
+    }
+    dot?.classList.toggle("hasUnread", hasUnread);
   }
   function render() {
     theme();
@@ -164,10 +179,10 @@
     let home = page === "home";
     let title = home ? "home" : page;
     root.innerHTML = `<div class="shade" data-a="menu"></div><aside><div class="brand"><img src="/ui/upgrade.svg" alt=""><b>UPGRADE<em>LANGUAGES ACADEMY</em></b></div><nav>${nav.map(([k, ...items]) => `<h4>${t(k)}</h4>` + items.map(([p, i, n]) => btn("go:" + p, icon(i) + (p === "home" ? t("dashboard") : p === "leads" ? "CRM · " + t(p) : t(p)) + (n ? `<span class="count ${p === "debtors" ? "negative" : ""}">${n}</span>` : ""), p === page ? "active" : "")).join("")).join("")}</nav><footer>${admin ? btn("manage", icon("sliders-horizontal") + t("manage")) : ""}${btn("settings", icon("settings") + t("settings"))}</footer></aside>
-<div class="workspace"><header>${ib("menu", "panel-left")}<div class="divider"></div>${btn("search", icon("search") + t("search") + "<kbd>Ctrl K</kbd>", "search", "search")}<div class="options">${btn("lang", `<img alt="" class="flag" src="/ui/${lang === "en" ? "gb" : lang}.svg">` + lang.toUpperCase() + icon("chevron-down"), "lang", "language")}${ib("theme", dark ? "sun" : "moon")}${btn("notifications", icon("bell") + (db.tasks?.some((a) => !a.done) ? "<i></i>" : ""), "icon", "notifications")}</div><div class="divider"></div>${btn("profile", avatar(me) + `<span><strong>${E(me.name)}</strong><small>${t(me.role)}</small></span>` + icon("chevron-down"), "profile", "profile")}</header>
+<div class="workspace"><header>${ib("menu", "panel-left")}<div class="divider"></div>${btn("search", icon("search") + t("search") + "<kbd>Ctrl K</kbd>", "search", "search")}<div class="options">${btn("lang", `<img alt="" class="flag" src="/ui/${lang === "en" ? "gb" : lang}.svg">` + lang.toUpperCase() + icon("chevron-down"), "lang", "language")}${ib("theme", dark ? "sun" : "moon")}${btn("notifications", icon("bell") + ((db.unread_notifications || 0) > 0 || (admin && db.tasks?.some((a) => !a.done)) ? "<i></i>" : ""), "icon", "notifications")}</div><div class="divider"></div>${btn("profile", avatar(me) + `<span><strong>${E(me.name)}</strong><small>${t(me.role)}</small></span>` + icon("chevron-down"), "profile", "profile")}</header>
 <main><div class="titlebar"><h1>${t(title)}${home ? `<span class="live">${t("live")}</span>` : ""}</h1><div class="options">${actions()}</div></div><div id="body">${home ? dashboard() : listPage()}</div></main></div>`;
     icons();
-    if (home && admin) graph();
+    if (home && me.role === "superadmin") graph();
     if (student && (home || page === "tests")) progress();
     if (!home) fill();
     htmx.process(root);
@@ -211,25 +226,33 @@
       return [ds(Date.UTC(y, ym - 11, 1)), ds(Date.UTC(y, ym - 23, 1))];
     return [shift(db.today, 1 - period), shift(db.today, 1 - 2 * period)];
   }
-  function spark(i) {
-    const src = [db.payments, db.students, db.groups, db.leads][i],
-      key = ["date", "start", "created", "created"][i],
-      start = bounds()[0],
+  function spark(
+    i,
+    src = [db.payments, db.students, db.groups, db.leads][i],
+    key = ["date", "start", "created", "created"][i],
+    isAmount = i === 0,
+  ) {
+    if (!Array.isArray(src) || (src.length && !src.some((row) => row[key] != null)))
+      return "";
+    const start = bounds()[0],
       span = diff(db.today, start);
     const step = Math.max(1, Math.round(span / 13)),
       series = Array.from({ length: 14 }, (_, index) => {
         let until = shift(start, Math.floor((index * span) / 13)),
           from = shift(until, -step * 2);
-        return src.reduce(
-          (value, row) =>
+        return src.reduce((value, row) => {
+          let raw = row[key];
+          if (raw == null) return value;
+          let d = String(raw).slice(0, 10);
+          return (
             value +
-            (row[key] <= until && (i === 1 || i === 2 || row[key] > from)
-              ? i === 0
+            (d <= until && (i === 1 || i === 2 || d > from)
+              ? isAmount
                 ? row.amount
                 : 1
-              : 0),
-          0,
-        );
+              : 0)
+          );
+        }, 0);
       }),
       min = Math.min(...series),
       range = Math.max(...series) - min;
@@ -239,9 +262,13 @@
       path += ` C${j * 8 - 4} ${39 - a[j - 1]},${j * 8 - 4} ${39 - a[j]},${j * 8} ${39 - a[j]}`;
     return `<svg class="spark" viewBox="0 0 104 40" preserveAspectRatio="none"><path d="${path}V40H0Z" fill="${accents[i]}" opacity=".075"/><path d="${path}" stroke="${accents[i]}" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
   }
-  function metric(i, k, ic, val, old, currency = false) {
-    let d = old ? Math.round((val / old - 1) * 1000) / 10 : val ? 100 : 0;
-    return `<section class="box metric"><div class="metricTitle"><span class="tile" style="color:${accents[i]}">${icon(ic)}</span>${t(k)}</div><div class="value ${currency ? "mono" : ""}">${money(val)}${currency ? ` <small>${t("money")}</small>` : ""}</div><div title="${t("previous")}: ${money(old)}">${badge(icon(d < 0 ? "trending-down" : "trending-up") + (d > 0 ? "+" : "") + d + "%", d < 0 ? "negative" : "positive")}</div>${spark(i)}</section>`;
+  function metric(i, k, ic, val, old, currency = false, trend) {
+    let delta = "";
+    if (old !== undefined) {
+      let d = old ? Math.round((val / old - 1) * 1000) / 10 : val ? 100 : 0;
+      delta = `<div title="${t("previous")}: ${money(old)}">${badge(icon(d < 0 ? "trending-down" : "trending-up") + (d > 0 ? "+" : "") + d + "%", d < 0 ? "negative" : "positive")}</div>`;
+    }
+    return `<section class="box metric"><div class="metricTitle"><span class="tile" style="color:${accents[i]}">${icon(ic)}</span>${t(k)}</div><div class="value ${currency ? "mono" : ""}">${money(val)}${currency ? ` <small>${t("money")}</small>` : ""}</div>${delta}${trend ? spark(i, ...trend) : spark(i)}</section>`;
   }
   function table(head, rows) {
     return !rows.length
@@ -275,9 +302,20 @@
         ];
       }),
     );
+    $$(".chartSkeleton").forEach((el) => el.remove());
   }
   function rankings(people, isT = false) {
-    return `<div class="rank">${people.map((s, i) => `<div class="row"><span>${i + 1}</span>${person(s)}<span class="star mono">${isT ? icon("star") + s.rating.toFixed(2) : s.score}</span></div>`).join("") || empty()}</div>`;
+    return `<div class="rank">${people.map((s, i) => `<div class="row"><span>${i + 1}</span>${person(s)}<span class="star mono">${isT ? icon("star") + Number(s.rating || 0).toFixed(2) + (s.reviews ? `<small class="muted"> (${s.reviews})</small>` : "") : s.score}</span></div>`).join("") || empty()}</div>`;
+  }
+  function reviewsList(items) {
+    if (!items?.length) return empty();
+    return `<div class="reviewList">${items
+      .slice(0, 8)
+      .map(
+        (r) =>
+          `<div class="reviewItem"><div class="row"><strong>${"★".repeat(r.stars)}</strong><span class="muted">${E(r.group)}</span><time class="muted flexend">${date(r.created_at)}</time></div>${r.comment ? `<p>${E(r.comment)}</p>` : ""}</div>`,
+      )
+      .join("")}</div>`;
   }
   function dashboard() {
     if (!admin) {
@@ -285,15 +323,14 @@
         teacherInfo = by("teachers", me.id);
       let info = student
         ? {
-            balance: money(s.balance) + " " + t("money"),
-            score: s.score,
-            grank: db.students.indexOf(s) + 1,
-            rank: db.rank,
+            balance: money(s?.balance ?? 0) + " " + t("money"),
+            score: s?.score ?? 0,
+            rank: db.rank ?? "—",
           }
         : {
-            score: teacherInfo.rating,
+            weightedRating: Number(teacherInfo?.rating ?? 0).toFixed(2),
+            rawRating: Number(teacherInfo?.raw_rating ?? 0).toFixed(2),
             earned: money(db.earned),
-            groups: db.groups.length,
             students: db.students.length,
           };
       return `<div class="metrics">${Object.entries(info)
@@ -303,19 +340,20 @@
         )
         .join(
           "",
-        )}</div><div class="split">${student ? progressPanel() : panel("schedule", schedule(db.lessons.filter((l) => !l.done).slice(0, 8)), more("schedule"))}${panel("rankings", rankings(db.students.slice(0, 10)))}</div>`;
+        )}</div><div class="split">${student ? progressPanel() : panel("schedule", schedule(db.lessons.filter((l) => !l.done).slice(0, 8)), more("schedule"))}${student ? panel("schedule", schedule(db.lessons.filter((l) => !l.done || db.rateable_lessons?.includes(l.id)).slice(0, 8)), more("schedule")) : panel("rankings", rankings(db.students.slice(0, 10)))}</div>${teacher && db.teacher_reviews?.length ? `<div class="split">${panel("recentReviews", reviewsList(db.teacher_reviews))}<div></div></div>` : ""}`;
     }
     let [start, prior] = bounds(),
-      pays = db.payments.filter((p) => p.date >= start && p.date <= db.today),
-      old = db.payments.filter((p) => p.date >= prior && p.date < start),
+      pays = (db.payments || []).filter((p) => p.date >= start && p.date <= db.today),
+      old = (db.payments || []).filter((p) => p.date >= prior && p.date < start),
       total = (a) => a.reduce((x, p) => x + p.amount, 0),
       leads = db.leads.filter((l) => l.created >= start),
       value = total(pays);
+    if (me.role === "admin") return `<div class="metrics">${metric(0, "active", "graduation-cap", db.students.length, undefined, false, [db.students, "start", false])}${metric(1, "totalGroups", "layers-3", db.groups.length, undefined, false, [db.groups, "created", false])}${metric(2, "newLeads", "contact-round", leads.length, db.leads.filter((l) => l.created < start && l.created >= prior).length, false, [db.leads, "created", false])}${metric(3, "trials", "book-open", db.trials.length, undefined, false, [db.trials, "start", false])}</div><div class="split">${panel("schedule", schedule(db.lessons.filter((l) => !l.done).slice(0, 8)), more("schedule"))}${panel("rating", rankings(db.teachers.slice(0, 5), true), more("teachers"))}</div>`;
     return `<div class="metrics">${metric(0, "revenue", "wallet", value, total(old), true)}${metric(1, "active", "graduation-cap", db.students.length, db.students.filter((s) => s.start < start).length)}${metric(2, "totalGroups", "layers-3", db.groups.length, db.groups.filter((g) => g.created < start).length)}${metric(3, "newLeads", "contact-round", leads.length, db.leads.filter((l) => l.created < start && l.created >= prior).length)}</div>
-<div class="split">${panel("trend", `<div class="legend"><span><i></i>${t("current")}</span><span><i></i>${t("previous")}</span></div><div class="chart"><canvas id="line"></canvas></div>`, btn("interval", t(interval) + icon("chevron-down"), "tab"))}
+<div class="split">${panel("trend", `<div class="legend"><span><i></i>${t("current")}</span><span><i></i>${t("previous")}</span></div><div class="chart"><div class="chartSkeleton bg-slate-200 dark:bg-zinc-800 animate-pulse"></div><canvas id="line"></canvas></div>`, btn("interval", t(interval) + icon("chevron-down"), "tab"))}
 ${panel(
   "methods",
-  `<div class="donut"><canvas id="ring"></canvas><div><b class="mono">${pays.length}</b><small>${t("payments")}</small></div></div><div class="methods">${methods
+  `<div class="donut"><div class="chartSkeleton bg-slate-200 dark:bg-zinc-800 animate-pulse"></div><canvas id="ring"></canvas><div><b class="mono">${pays.length}</b><small>${t("payments")}</small></div></div><div class="methods">${methods
     .map((m, i) => {
       let a = total(pays.filter((p) => p.method === m));
       return `<div class="row"><i class="dot" style="background:${colors[i]}"></i>${t(m)}<b>${value ? ((100 * a) / value).toFixed(1) : 0}%</b><span class="sum mono">${money(a)}</span></div>`;
@@ -408,6 +446,7 @@ ${panel(
         },
       }),
     );
+    $$(".chartSkeleton").forEach((el) => el.remove());
   }
   function graph() {
     let [start, prior] = bounds(),
@@ -441,9 +480,10 @@ ${panel(
           b.getUTCMonth();
       }
       if (current) {
-        arr[idx] += p.amount;
-        amount[methods.indexOf(p.method)] += p.amount;
-      } else if (idx < prev.length) prev[idx] += p.amount;
+        if (idx >= 0 && idx < arr.length) arr[idx] += p.amount;
+        let mi = methods.indexOf(p.method);
+        if (mi >= 0) amount[mi] += p.amount;
+      } else if (idx >= 0 && idx < prev.length) prev[idx] += p.amount;
     }
     line(labels, arr, prev);
     charts.push(
@@ -468,6 +508,7 @@ ${panel(
         },
       }),
     );
+    $$(".chartSkeleton").forEach((el) => el.remove());
   }
   const progressPanel = () =>
     panel("progress", '<div class="chart"><canvas id="line"></canvas></div>');
@@ -479,7 +520,7 @@ ${panel(
   }
   const act = (k, id, text = k) => btn("form:" + k + ":" + id, t(text), "tab"),
     statuses = ["new", "booked", "attended", "paid", "lost"],
-    statusLabel = (k) => t(k === "booked" ? "trial" : k),
+    statusLabel = (k) => t(k === "booked" ? "trial" : k === "attended" ? "confirmed" : k),
     status = (k) =>
       badge(
         statusLabel(k),
@@ -497,7 +538,7 @@ ${panel(
             .filter((l) => l.start === time && l.room_id === r.id)
             .map(
               (l) =>
-                `<div class="slot">${name("groups", l.group_id)}<br>${name("teachers", l.actual_teacher_id)}<br>${local(l.start).slice(11, 16)} – ${local(l.end).slice(11, 16)}<br>${l.done ? badge(t("done")) : admin ? act("substitute", l.id) : teacher && l.start <= new Date(db.now).toISOString() ? act("conduct", l.id) : ""}</div>`,
+                `<div class="slot">${name("groups", l.group_id)}<br>${name("teachers", l.actual_teacher_id)}<br>${local(l.start).slice(11, 16)} – ${local(l.end).slice(11, 16)}<br>${l.done ? badge(t("done")) + (student && db.rateable_lessons?.includes(l.id) ? " " + btn("rate-lesson:" + l.id, icon("star") + t("rateLesson"), "tab") : "") : admin ? act("substitute", l.id) : teacher && l.start <= new Date(db.now).toISOString() ? act("conduct", l.id) : ""}</div>`,
             )
             .join(""),
         ),
@@ -545,7 +586,7 @@ ${panel(
         break;
       case "students":
         tbl(
-          "student group score" + (admin ? " phone balance due " : " "),
+          "student group score" + (admin ? " phone " : " "),
           (s) => [
             person(s),
             name("groups", s.group),
@@ -553,9 +594,9 @@ ${panel(
             ...(admin
               ? [
                   E(s.phone),
-                  sum(s.balance),
-                  date(s.due),
                   btn("form:payment::" + s.id, t("payment"), "tab"),
+                  btn("form:student:" + s.id, t("edit"), "tab"),
+                  btn("delete_student:" + s.id, t("delete"), "tab"),
                 ]
               : [act("test", s.id)]),
           ],
@@ -566,28 +607,30 @@ ${panel(
           person(s),
           db.groups.filter((g) => g.teacher_id === s.id).length,
           `<span class="star">${icon("star")}${s.rating.toFixed(2)}</span>`,
+          ...(admin ? [btn("form:teacher:" + s.id, t("edit"), "tab"), btn("delete_teacher:" + s.id, t("delete"), "tab")] : []),
         ]);
         break;
       case "groups":
-        tbl("group teacher students" + (teacher ? "" : " plan price"), (g) => [
+        tbl("group teacher students" + (teacher || me.role === "admin" ? "" : " plan price"), (g) => [
           btn("group:" + g.id, E(g.name)),
           name("teachers", g.teacher_id),
           db.students.filter((s) => s.group === g.id).length,
-          ...(teacher ? [] : [t(g.plan), sum(g.price)]),
+          ...(teacher || me.role === "admin" ? [] : [t(g.plan), sum(g.price)]),
+          ...(admin ? [btn("form:group:" + g.id, t("edit"), "tab"), btn("delete_group:" + g.id, t("delete"), "tab")] : []),
         ]);
         break;
       case "tasks":
         tbl("tasks lead phone date status", (r) => [
           t(r.kind),
           name("leads", r.lead_id),
-          E(by("leads", r.lead_id).phone),
+          E(by("leads", r.lead_id)?.phone || ""),
           dt(r.due),
           r.done ? badge(t("done")) : act("task", r.id),
         ]);
         break;
       case "trials":
         tbl("lead phone date price status", (r) => {
-          let l = by("leads", r.lead_id);
+          let l = by("leads", r.lead_id) || {};
           return [
             E(l.name),
             E(l.phone),
@@ -627,7 +670,7 @@ ${panel(
           name("students", r.student_id),
           E(r.level),
           date(r.issued),
-          `<a target="_blank" class="tab" href="${demo ? "/api/erp?key=" + db.demo + "&code=" + r.code + "&pdf=1" : "/verify/" + r.code + "?pdf=1"}">${icon("download")} PDF</a>`,
+          `<a target="_blank" class="tab" href="/verify/${r.code}?pdf=1">${icon("download")} PDF</a>`,
         ]);
         break;
       case "audit":
@@ -643,7 +686,7 @@ ${panel(
         break;
       case "attendance":
         tbl("date student present grade ", (r) => [
-          dt(by("lessons", r.lesson_id).start),
+          dt(by("lessons", r.lesson_id)?.start),
           E(r.student__first_name),
           t(r.present ? "yes" : "no"),
           r.grade,
@@ -662,19 +705,10 @@ ${panel(
         ]);
         break;
       case "homework":
-        tbl("group text deadline ", (r) => [
-          name("groups", r.group),
-          `<div class="wrap">${E(r.text)}</div>`,
-          date(r.deadline),
-          student
-            ? btn(
-                "send:complete:" + r.id,
-                icon(r.done ? "square-check" : "square") + t("done"),
-                r.done ? "tab positive" : "tab",
-              )
-            : "",
-        ]);
-        break;
+        $("#listing").innerHTML =
+          `<div id="hw-host" hx-get="/partials/homework" hx-trigger="load" hx-swap="innerHTML"><div class="hwGrid"><div class="skelBlock bg-slate-200 dark:bg-zinc-800 animate-pulse"></div><div class="skelBlock bg-slate-200 dark:bg-zinc-800 animate-pulse"></div></div></div>`;
+        if (typeof htmx !== "undefined" && htmx.process) htmx.process($("#listing"));
+        return;
     }
     $("#listing").innerHTML =
       html +
@@ -731,7 +765,7 @@ ${panel(
     move: "group",
     issue: "student level",
     discount: "discount",
-    homework: "group text deadline",
+    homework: "group title description deadline attachment",
     vote: "stars comment",
     grade: "present grade",
     test: "student speaking listening reading writing",
@@ -742,6 +776,9 @@ ${panel(
           payment: by("payments", id),
           grade: by("attendance", id),
           discount: by("students", id),
+          student: by("students", id),
+          teacher: by("teachers", id),
+          group: by("groups", id),
         }[a] || {},
       data = {
         price: a === "booked" ? 0 : 600000,
@@ -755,6 +792,7 @@ ${panel(
         ...row,
         present: row.present === false ? "no" : "yes",
       };
+    if (data.name === undefined && (a === "student" || a === "teacher")) data.name = data.first_name || "";
     let list = (fields[a] || "")
         .split(" ")
         .filter((k) => k && !(k === "student" && id && a !== "test")),
@@ -791,9 +829,9 @@ ${panel(
             ? "number"
             : k === "password"
               ? "password"
-              : k === "deadline"
-                ? "date"
-                : ["start", "end"].includes(k)
+              : k === "attachment"
+                ? "file"
+                : ["deadline", "start", "end"].includes(k)
                   ? "datetime-local"
                   : "text";
         let control = opts
@@ -808,16 +846,43 @@ ${panel(
                 return `<option value="${val}" ${val == v ? "selected" : ""}>${k === "stars" ? "★".repeat(x) : E(x.name || t(x))}</option>`;
               })
               .join("")}</select>`
-          : `<input name="${k}" type="${type}" value="${E(v)}" ${k !== "comment" ? "required" : ""} ${num ? `min="${["amount", "size", "repeat"].includes(k) ? 1 : 0}" max="${["price", "amount", "wage"].includes(k) ? 1000000000 : k === "repeat" ? 52 : 100}"` : ""} ${k === "password" ? 'minlength="8" autocomplete="new-password"' : ""}>`;
+          : k === "description"
+            ? `<textarea name="${k}" rows="3" required>${E(v)}</textarea>`
+            : `<input name="${k}" type="${type}" ${k === "attachment" ? "" : `value="${E(k === "deadline" ? (String(v).length === 10 ? v + "T23:59" : String(v).slice(0, 16)) : v)}"`} ${!["comment", "attachment"].includes(k) ? "required" : ""} ${num ? `min="${["amount", "size", "repeat"].includes(k) ? 1 : 0}" max="${["price", "amount", "wage"].includes(k) ? 1000000000 : k === "repeat" ? 52 : 100}"` : ""} ${k === "password" ? 'autocomplete="new-password"' : ""}>`;
         return `<label>${t(k)[0].toUpperCase() + t(k).slice(1)}${control}</label>`;
       })
       .join("");
     modal(
       t(a) + (a === "vote" ? " · " + t("anonymous") : ""),
-      `<form id="action" hx-post="${url()}" hx-swap="none"><input type="hidden" name="action" value="${a}"><input type="hidden" name="id" value="${id}">${inputs || t("confirm")}<div class="error"></div><button class="primary">${t(inputs ? "save" : "yes")}</button></form>`,
+      `<form id="action" hx-post="${url()}" hx-swap="none" ${a === "homework" ? 'hx-encoding="multipart/form-data"' : ""} data-loading-form="1"><input type="hidden" name="action" value="${a}"><input type="hidden" name="id" value="${id}">${["payment", "paid", "lead", "homework"].includes(a) ? `<input type="hidden" name="request_id" value="${crypto.randomUUID()}">` : ""}${inputs || t("confirm")}<div class="error"></div><button type="submit" class="primary"><span>${t(inputs ? "save" : "yes")}</span></button></form>`,
       true,
     );
     htmx.process($("#action"));
+  }
+  async function refreshPushToggle() {
+    const toggle = $("[data-push-toggle]");
+    if (!toggle || !window.erpPush) return;
+    const dot = toggle.querySelector(".pushDot");
+    const label = toggle.querySelector("[data-push-label]");
+    const st = await window.erpPush.getState();
+    if (!st.supported) {
+      toggle.disabled = true;
+      if (label) label.textContent = t("pushUnsupported");
+      return;
+    }
+    if (st.permission === "denied") {
+      toggle.disabled = true;
+      if (dot) dot.className = "pushDot blocked";
+      if (label) label.textContent = t("pushBlocked");
+      return;
+    }
+    toggle.disabled = false;
+    toggle.dataset.subscribed = st.subscribed ? "1" : "0";
+    if (dot) dot.className = st.subscribed ? "pushDot on" : "pushDot";
+    if (label)
+      label.textContent = st.subscribed
+        ? t("pushEnabled") + " · " + t("disablePush")
+        : t("enablePush");
   }
   function profile(id) {
     let s = by("students", id),
@@ -826,7 +891,7 @@ ${panel(
       ? {
           group: name("groups", s.group),
           score: s.score,
-          ...(admin || id == me.id
+          ...(me.role === "superadmin" || id == me.id
             ? {
                 phone: E(s.phone),
                 balance: sum(s.balance),
@@ -837,7 +902,9 @@ ${panel(
             : {}),
         }
       : {
-          score: u.rating ?? "—",
+          weightedRating: Number(u.rating ?? 0).toFixed(2),
+          rawRating: Number(u.raw_rating ?? 0).toFixed(2),
+          reviewsCount: u.reviews ?? 0,
           groups: db.groups.filter((g) => g.teacher_id == id).length,
         };
     modal(
@@ -848,10 +915,18 @@ ${panel(
             `<div class="row"><span class="muted">${t(k)}</span>${v}</div>`,
         )
         .join("") +
+        (id == me.id
+          ? `<button type="button" class="plain" data-push-toggle="1"><span class="pushDot"></span><span data-push-label>${t("enablePush")}</span></button>`
+          : "") +
+        (!s && db.teacher_reviews?.some((r) => r.teacher_id == id)
+          ? `<h3>${t("recentReviews")}</h3>` +
+            reviewsList(db.teacher_reviews.filter((r) => r.teacher_id == id))
+          : "") +
         (admin && s
           ? `<div class="chip">${act("move", s.id)}${act("discount", s.id)}${act("issue", s.id)}${btn("form:payment::" + id, t("payment"), "primary")}</div>`
           : ""),
     );
+    if (id == me.id) refreshPushToggle();
   }
   function go(p) {
     page = p;
@@ -861,10 +936,10 @@ ${panel(
     render();
     window.scrollTo(0, 0);
   }
-  function toast(message) {
+  function toast(message, kind = "") {
     $(".toast")?.remove();
     let d = document.createElement("div");
-    d.className = "toast";
+    d.className = "toast" + (kind ? " " + kind : "");
     d.textContent = message;
     root.append(d);
     setTimeout(() => d.remove(), 2800);
@@ -882,9 +957,14 @@ ${panel(
       else toast(msg);
       return;
     }
+    const submittedAction = $("#action input[name=action]")?.value;
+    // The endpoint returns the complete committed state as JSON. hx-swap is
+    // intentionally none, so apply that state and remove the modal ourselves
+    // in this same afterRequest tick instead of waiting for another request.
+    close();
     set(data);
     render();
-    toast(t("saved"));
+    toast(submittedAction === "attended" ? t("confirmed") : t("saved"), "success");
   }
   function find() {
     let term = $("#search").value.toLowerCase();
@@ -918,11 +998,20 @@ ${panel(
           icon("moon") + t("theme") + " · " + t(dark ? "yes" : "no"),
           "plain",
         ) +
+        `<button type="button" class="plain" data-push-toggle="1"><span class="pushDot"></span><span data-push-label>${t("enablePush")}</span></button>` +
         (me.role === "superadmin" ? add("admin") : "") +
-        (demo
-          ? `<a class="plain" href="/upgrade.zip" download>${icon("download")} UPGRADE · ZIP</a><h3>${t("switch")}</h3><div class="chip">${["superadmin", "admin", "teacher", "student"].map((r) => btn("role:" + r, t(r), me.role === r ? "primary" : "plain")).join("")}</div>`
-          : btn("logout", t("logout"), "plain")),
+        btn("logout", t("logout"), "plain"),
     );
+    refreshPushToggle();
+  }
+  function navigateActionUrl(targetUrl) {
+    if (!targetUrl) return;
+    if (targetUrl.startsWith("#rate-lesson:")) {
+      action("rate-lesson:" + targetUrl.split(":")[1]);
+      return;
+    }
+    const clean = targetUrl.replace(/^#/, "");
+    if (clean) go(clean);
   }
   async function action(value, el) {
     let [a, k, id, extra] = value.split(":");
@@ -936,10 +1025,7 @@ ${panel(
       case "profile":
         menu(el, [
           ["person:" + me.id, t("profile"), "user-round"],
-          ["settings", t("settings"), "settings"],
-          demo
-            ? ["settings", t("switch"), "repeat"]
-            : ["logout", t("logout"), "log-out"],
+          ["settings", t("settings"), "settings"],          ["logout", t("logout"), "log-out"],
         ]);
         break;
       case "manage":
@@ -958,11 +1044,7 @@ ${panel(
         });
         location.reload();
         break;
-      case "role":
-        sessionStorage.role = k;
-        location.reload();
-        break;
-      case "lang":
+case "lang":
         menu(
           el,
           ["uz", "ru", "en"].map((l, i) => [
@@ -1061,22 +1143,36 @@ ${panel(
         find();
         break;
       case "notifications":
-        if (admin)
-          modal(
-            t("notifications"),
-            db.tasks
-              .filter((o) => !o.done)
-              .slice(0, 6)
-              .map((o) =>
-                btn(
-                  "go:tasks",
-                  t(o.kind) + " · " + name("leads", o.lead_id),
-                  "tab",
-                ),
-              )
-              .join("") || empty(),
-          );
-        else go(student ? "homework" : "schedule");
+        modal(
+          t("notifications"),
+          `<div id="notif-host" hx-get="/partials/notifications" hx-trigger="load" hx-swap="innerHTML"><div class="skelBlock bg-slate-200 dark:bg-zinc-800 animate-pulse"></div></div>` +
+            (admin && db.tasks?.some((o) => !o.done)
+              ? `<h3>${t("tasks")}</h3>` +
+                db.tasks
+                  .filter((o) => !o.done)
+                  .slice(0, 4)
+                  .map((o) =>
+                    btn(
+                      "go:tasks",
+                      t(o.kind) + " · " + name("leads", o.lead_id),
+                      "tab",
+                    ),
+                  )
+                  .join("")
+              : ""),
+        );
+        if (typeof htmx !== "undefined" && htmx.process) {
+          htmx.process($(".modal"));
+        }
+        break;
+      case "rate-lesson":
+        modal(
+          t("rateLesson") + " · " + t("anonymous"),
+          `<div id="rate-lesson-box" hx-get="/partials/rate-lesson/${k}" hx-trigger="load" hx-swap="outerHTML"><div class="skelBlock bg-slate-200 dark:bg-zinc-800 animate-pulse"></div></div>`,
+        );
+        if (typeof htmx !== "undefined" && htmx.process) {
+          htmx.process($(".modal"));
+        }
         break;
       case "prev":
       case "next":
@@ -1091,24 +1187,90 @@ ${panel(
       case "form":
         form(k, id, extra);
         break;
+      case "delete_group":
+      case "delete_student":
+      case "delete_teacher":
       case "send":
         if (busy) return;
+        if (a.startsWith("delete_") && !window.confirm(t("confirmDelete"))) return;
         busy = true;
+        if (el) {
+          el.disabled = true;
+          el.dataset.wasDisabled = "1";
+        }
         try {
           let r = await fetch(url(), {
             method: "POST",
             body: new URLSearchParams({ action: k, id }),
             headers: { "X-CSRFToken": csrf() },
           });
-          result(await r.json());
+          if (r.redirected) return location.replace("/");
+          const payload = await r.json();
+          if (!r.ok) throw new Error(payload.error || "failed");
+          result(payload);
         } catch {
           busy = false;
+          if (el) {
+            el.disabled = false;
+            delete el.dataset.wasDisabled;
+          }
           toast(t("failed"));
         }
         break;
     }
   }
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
+    const star = e.target.closest("[data-rating-choice]");
+    if (star) {
+      const picker = star.closest("[data-rating-picker]");
+      const value = Number(star.dataset.ratingChoice);
+      picker.querySelector("[data-rating-value]").value = value;
+      picker.querySelectorAll("[data-rating-choice]").forEach((item) => {
+        const selected = Number(item.dataset.ratingChoice) <= value;
+        item.textContent = selected ? "★" : "☆";
+        item.classList.toggle("is-selected", selected);
+        item.setAttribute("aria-checked", Number(item.dataset.ratingChoice) === value ? "true" : "false");
+      });
+      picker.closest("form")?.querySelector("[data-rating-error]")?.setAttribute("hidden", "");
+      return;
+    }
+    let pushBtn = e.target.closest("[data-push-toggle]");
+    if (pushBtn && window.erpPush) {
+      pushBtn.disabled = true;
+      const st = await window.erpPush.getState();
+      if (st.subscribed) {
+        await window.erpPush.unsubscribe();
+      } else {
+        const res = await window.erpPush.subscribe(db.vapid_public_key);
+        if (!res.ok && res.reason === "denied") toast(t("pushBlocked"));
+      }
+      await refreshPushToggle();
+      return;
+    }
+    let notifBtn = e.target.closest(".notifItem");
+    if (notifBtn) {
+      const nid = notifBtn.dataset.notifId;
+      const actionUrl = notifBtn.dataset.actionUrl;
+      if (nid) {
+        fetch(`/api/notifications/${nid}/read`, {
+          method: "POST",
+          headers: { "X-CSRFToken": csrf() },
+        })
+          .then((r) => r.json())
+          .then((d) => {
+            if (typeof d.unread_count === "number") {
+              db.unread_notifications = d.unread_count;
+              notifBtn.classList.remove("unread");
+              notifBtn.querySelector(".unreadDot")?.remove();
+              syncNotificationBell();
+            }
+          })
+          .catch(() => null);
+      }
+      close();
+      if (actionUrl) navigateActionUrl(actionUrl);
+      return;
+    }
     let b = e.target.closest("[data-a]");
     if (!e.target.closest(".menu")) $(".menu")?.remove();
     if (e.target.classList.contains("backdrop")) close();
@@ -1127,6 +1289,15 @@ ${panel(
   document.addEventListener("input", (e) => {
     if (e.target.id === "filter") {
       query = e.target.value;
+      if (page === "homework") {
+        const term = query.toLowerCase();
+        $$("#hw-board .hwCard").forEach((card) => {
+          card.style.display = card.textContent.toLowerCase().includes(term)
+            ? ""
+            : "none";
+        });
+        return;
+      }
       limit = 60;
       fill();
     }
@@ -1146,26 +1317,100 @@ ${panel(
     e.detail.headers["X-CSRFToken"] = csrf();
   });
   document.addEventListener("htmx:beforeRequest", (e) => {
+    const form = e.detail.elt;
+    if (form?.matches(".rateForm") && !form.querySelector("[data-rating-value]")?.value) {
+      e.preventDefault();
+      form.querySelector("[data-rating-error]")?.removeAttribute("hidden");
+      return;
+    }
+    if (e.detail.elt?.id !== "action") return;
     if (busy) {
       e.preventDefault();
       return;
     }
     busy = true;
-    $("#action button").disabled = true;
+    if ($("#action button")) $("#action button").disabled = true;
   });
   document.addEventListener("htmx:afterRequest", (e) => {
+    if (
+      e.detail.elt?.id === "notif-host" ||
+      e.detail.elt?.id === "notif-panel"
+    ) {
+      refreshPushToggle();
+    }
+    // HTMX may report either the form or its submitter as `detail.elt`.
+    // Resolve the owning form from both the event detail and event target.
+    const actionForm = e.detail.elt?.closest?.("#action") ||
+      (e.target instanceof Element ? e.target.closest("#action") : null);
+    if (!actionForm) return;
     busy = false;
-    if ($("#action button")) $("#action button").disabled = false;
+    if ($("#action button")) {
+      $("#action button").disabled = false;
+      window.erpSetFormLoading?.($("#action"), false);
+    }
+    if (
+      e.detail.xhr.responseURL &&
+      new URL(e.detail.xhr.responseURL).pathname === "/"
+    ) {
+      location.replace("/");
+      return;
+    }
     try {
-      result(JSON.parse(e.detail.xhr.responseText));
-    } catch {
+      const response = e.detail.xhr;
+      if (response.status !== 200) {
+        console.error("ERP action failed", response.status, response.responseText);
+        toast(t("failed"));
+        return;
+      }
+      const payload = JSON.parse(response.responseText);
+      const form = actionForm;
+      const actionName = form.querySelector('[name="action"]')?.value;
+      const leadId = form.querySelector('[name="id"]')?.value;
+      if (!payload.error) {
+        if (actionName === "attended") {
+          // The successful POST is authoritative; update the matching row
+          // immediately even if a stale/incomplete state snapshot is returned.
+          close();
+          const lead = payload.leads?.find((item) => String(item.id) === String(leadId));
+          if (!lead) {
+            console.error("ERP response is missing the updated lead", leadId, payload);
+            fetch(url(), { cache: "no-store" }).then((r) => r.json()).then((fresh) => { set(fresh); render(); toast(t("confirmed"), "success"); }).catch((error) => { console.error(error); toast(t("failed")); });
+            return;
+          }
+          lead.status = "attended";
+          set(payload);
+          render();
+          toast(t("confirmed"), "success");
+          return;
+        }
+        result(payload);
+      } else {
+        result(payload);
+      }
+    } catch (error) {
+      console.error("Could not process ERP action response", error);
       toast(t("failed"));
     }
   });
+  document.addEventListener("erp:refresh", async () => {
+    try {
+      const r = await fetch(url(), { cache: "no-store" });
+      if (r.ok && !r.redirected) {
+        set(await r.json());
+        if (page === "home" || (student && page === "tests")) render();
+      }
+    } catch {}
+  });
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("erp:push-navigate", (e) => {
+      if (e.detail?.url) navigateActionUrl(e.detail.url);
+    });
+  }
   try {
     await Promise.all(scripts);
     set(await initial);
     render();
+    if (location.hash) navigateActionUrl(location.hash);
     let checking=false, offline=false;
     const fingerprint = ({now, ...rest}) => JSON.stringify(rest);
     async function refresh() {
@@ -1189,7 +1434,7 @@ ${panel(
         if(el){el.classList.toggle("offline",offline); el.textContent=t(offline?"stale":"live");}
       }
     }
-    setInterval(refresh, demo?10000:3000);
+    setInterval(refresh, 3000);
     document.addEventListener("visibilitychange",refresh);
   } catch (err) {
     console.error(err);

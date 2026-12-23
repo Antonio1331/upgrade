@@ -1,13 +1,18 @@
 from datetime import date, timedelta
 from django.core.exceptions import ValidationError, PermissionDenied
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone as tz
+from django.utils.translation import gettext, override
 from apps.services import (
     Group,
     Room,
     User,
     Lesson,
     Attendance,
+    Homework,
+    HomeworkSubmission,
     Payment,
     Enrollment,
     AuditLog,
@@ -17,6 +22,8 @@ from apps.services import (
     Certificate,
     run,
     cost,
+    unit_price,
+    refresh,
     certificate_pdf,
 )
 from apps.views import state
@@ -77,6 +84,31 @@ class Workflows(TestCase):
             self.slot(tz.make_aware(tz.datetime(2027, 1, day, 15)), self.other)
         self.assertEqual(cost(self.other, date(2027, 1, 13), 10)[0], 180000)
 
+    def test_balance_refresh_uses_one_schedule_query(self):
+        start = tz.now()
+        for offset in range(1, 31):
+            self.slot(start + timedelta(days=offset))
+        self.s.balance = 275000
+        self.s.save(update_fields=["balance"])
+
+        available = self.s.balance
+        expected_due = None
+        slots = list(self.g.lessons.filter(done=False).order_by("start"))
+        for lesson in slots:
+            available -= unit_price(
+                self.g, tz.localdate(lesson.start), self.s.discount, lesson
+            )
+            if available < 0:
+                expected_due = tz.localdate(lesson.start)
+                break
+
+        with CaptureQueriesContext(connection) as queries:
+            refresh(self.s)
+
+        self.s.refresh_from_db()
+        self.assertEqual(self.s.due, expected_due)
+        self.assertLessEqual(len(queries), 4)
+
     def test_billing_transfer(self):
         lesson = self.slot(tz.now() - timedelta(seconds=1))
         run(
@@ -97,7 +129,13 @@ class Workflows(TestCase):
         self.assertEqual(Attendance.objects.get().grade, 99)
         self.assertEqual(Enrollment.objects.count(), 2)
         self.assertEqual(AuditLog.objects.filter(action="grade").count(), 1)
-        run(self.admin.pk, dict(action="remove", id=Payment.objects.get().id))
+        payment_id = Payment.objects.get().id
+        with self.assertRaises(PermissionDenied):
+            run(self.admin.pk, dict(action="remove", id=payment_id))
+        owner = User.objects.create_superuser(
+            "payment-owner", password="temporary-test-password"
+        )
+        run(owner.pk, dict(action="remove", id=payment_id))
         self.s.refresh_from_db()
         self.assertEqual(self.s.balance, -50000)
 
@@ -155,6 +193,70 @@ class Workflows(TestCase):
         self.assertContains(self.client.get(path), "Русский B1")
         self.assertEqual(self.client.get("/api/erp").status_code, 302)
 
+    def test_teacher_and_student_login_homework_and_rating(self):
+        self.teacher.set_password("teacher-test-password")
+        self.teacher.save(update_fields=["password"])
+        self.s.set_password("student-test-password")
+        self.s.save(update_fields=["password"])
+
+        deadline = (tz.localdate() + timedelta(days=3)).isoformat()
+        run(
+            self.teacher.pk,
+            {
+                "action": "homework",
+                "group": self.g.pk,
+                "title": "Unit 5 practice",
+                "description": "Complete exercises 1–3",
+                "deadline": deadline,
+            },
+        )
+        homework = Homework.objects.get(title="Unit 5 practice")
+
+        response = self.client.post(
+            "/",
+            {"username": self.s.username, "password": "student-test-password"},
+        )
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/api/erp").json()["me"]["role"], "student")
+        response = self.client.post(
+            f"/partials/homework/{homework.pk}/submit",
+            {"student_comment": "Finished"},
+        )
+        self.assertEqual(response.status_code, 200)
+        submission = HomeworkSubmission.objects.get(homework=homework, student=self.s)
+        self.assertEqual(submission.status, HomeworkSubmission.Status.SUBMITTED)
+        self.client.post("/logout")
+
+        response = self.client.post(
+            "/",
+            {"username": self.teacher.username, "password": "teacher-test-password"},
+        )
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/api/erp").json()["me"]["role"], "teacher")
+        response = self.client.post(
+            f"/partials/homework/grade/{submission.pk}",
+            {"score": "88", "teacher_comment": "Good work"},
+        )
+        self.assertEqual(response.status_code, 200)
+        submission.refresh_from_db()
+        self.assertEqual(submission.status, HomeworkSubmission.Status.GRADED)
+        self.assertEqual(submission.score, 88)
+
+        lesson = self.slot(tz.now() - timedelta(hours=2))
+        Attendance.objects.create(student=self.s, lesson=lesson, present=True, grade=0)
+        self.client.post("/logout")
+        self.client.post(
+            "/",
+            {"username": self.s.username, "password": "student-test-password"},
+        )
+        response = self.client.post(
+            f"/partials/rate-lesson/{lesson.pk}",
+            {"stars": "5", "comment": "Helpful"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["saved"])
+
     def test_roles_and_admin_gate(self):
         owner=User.objects.create_superuser('owner',password='temporary-test-password')
         for user in [owner,self.admin,self.teacher,self.s]:
@@ -181,3 +283,13 @@ class Workflows(TestCase):
     def test_unassigned_student(self):
         new=User.objects.create_user('new')
         self.assertEqual([s['id'] for s in state(new)['students']],[new.id])
+
+    def test_localized_notification_catalogs(self):
+        translations = {
+            "uz": "O‘rinbosar tayinlandi",
+            "ru": "Назначена замена",
+            "en": "Substitute assigned",
+        }
+        for language, expected in translations.items():
+            with self.subTest(language=language), override(language):
+                self.assertEqual(gettext("Назначена замена"), expected)

@@ -1,0 +1,39 @@
+{% load i18n %}
+<div id="rate-lesson-box">
+  {% if saved %}
+    <div class="modalBody">
+      <div class="badge positive">{% trans "Спасибо за оценку!" %}</div>
+      <p class="muted">{% trans "Ваш анонимный отзыв сохранён." %}</p>
+      <button type="button" class="primary" data-a="close">{% trans "Закрыть" %}</button>
+    </div>
+  {% else %}
+    <form hx-post="/partials/rate-lesson/{{ lesson.id }}"
+          hx-target="#rate-lesson-box"
+          hx-swap="outerHTML"
+          hx-indicator="#rate-ind"
+          data-loading-form="1"
+          class="rateForm">
+      {% csrf_token %}
+      <div class="muted">{{ lesson.group.name }} · {{ lesson.actual_teacher }} · {{ lesson.start|date:"d.m.Y H:i" }}</div>
+      <div class="starPicker" role="radiogroup" aria-label="{% trans 'Оценка урока' %}" data-rating-picker>
+        <input type="hidden" name="rating" value="" data-rating-value>
+        {% for val in "12345" %}
+          <button type="button" class="ratingStar" role="radio" aria-checked="false"
+                  aria-label="{{ val }} / 5" data-rating-choice="{{ val }}">☆</button>
+        {% endfor %}
+      </div>
+      <label>
+        {% trans "Комментарий (необязательно)" %}
+        <textarea name="comment" rows="3" placeholder="{% trans 'Что понравилось или что можно улучшить?' %}"></textarea>
+      </label>
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <div class="error" data-rating-error hidden>{% trans "Выберите оценку от 1 до 5." %}</div>
+      <button type="submit" class="primary" data-loading-text="{% trans 'Сохранение...' %}">
+        <span>{% trans "Отправить оценку" %}</span>
+        <span id="rate-ind" class="htmx-indicator inlineSpinner" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </span>
+      </button>
+    </form>
+  {% endif %}
+</div>

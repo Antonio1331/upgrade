@@ -19,6 +19,9 @@ class User(AbstractUser):
     )
     due = m.DateField(null=True, blank=True, db_index=True)
     voted_month = m.DateField(null=True, blank=True)
+    rating = m.DecimalField(max_digits=4, decimal_places=2, default=0)
+    rating_count = m.PositiveIntegerField(default=0)
+    score = m.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     def save(self, *args, **kwargs):
         if self.is_superuser:

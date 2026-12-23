@@ -1,0 +1,35 @@
+{% load i18n %}
+<div class="hwSubRow" id="hw-sub-row-{{ sub.id }}">
+  <div class="hwSubTop">
+    <strong>{{ sub.student }}</strong>
+    {% if sub.status == 'graded' %}
+      <span class="badge positive">{% trans "Проверено" %} · {{ sub.score }}/100</span>
+    {% elif sub.status == 'submitted' %}
+      <span class="badge warning">{% trans "Сдано" %}</span>
+    {% else %}
+      <span class="badge">{% trans "Выдано" %}</span>
+    {% endif %}
+  </div>
+  {% if sub.student_comment %}
+    <div class="muted">{{ sub.student_comment }}</div>
+  {% endif %}
+  {% if sub.attachment %}
+    <a class="tab" href="/media/{{ sub.attachment.name }}" target="_blank" rel="noopener">{% trans "Файл ученика" %}</a>
+  {% endif %}
+  <form hx-post="/partials/homework/grade/{{ sub.id }}"
+        hx-target="#hw-sub-row-{{ sub.id }}"
+        hx-swap="outerHTML"
+        hx-indicator="#grade-ind-{{ sub.id }}"
+        data-loading-form="1"
+        class="hwGradeForm">
+    {% csrf_token %}
+    <input type="number" name="score" min="0" max="100" value="{{ sub.score|default_if_none:'' }}" placeholder="0–100" required>
+    <input type="text" name="teacher_comment" value="{{ sub.teacher_comment }}" placeholder="{% trans 'Комментарий' %}">
+    <button type="submit" class="tab" data-loading-text="{% trans 'Сохранение...' %}">
+      <span>{% trans "Оценить" %}</span>
+      <span id="grade-ind-{{ sub.id }}" class="htmx-indicator inlineSpinner" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      </span>
+    </button>
+  </form>
+</div>

@@ -1,0 +1,215 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+msgid "To‘lov"
+msgstr "Payment"
+
+msgid "Dars"
+msgstr "Lesson"
+
+msgid "Uy vazifasi"
+msgstr "Homework"
+
+msgid "Reyting"
+msgstr "Rating"
+
+msgid "CRM"
+msgstr "CRM"
+
+msgid "Tizim"
+msgstr "System"
+
+msgid "Выдано"
+msgstr "Assigned"
+
+msgid "Сдано"
+msgstr "Submitted"
+
+msgid "Проверено"
+msgstr "Graded"
+
+msgid "Назначена замена"
+msgstr "Substitute assigned"
+
+msgid "Вы назначены на урок группы %(group)s (%(dt)s)"
+msgstr "You have been assigned to %(group)s lesson (%(dt)s)"
+
+msgid "Замена преподавателя"
+msgstr "Teacher substitution"
+
+msgid "Сегодняшний урок группы %(group)s проведёт %(teacher)s"
+msgstr "Today's %(group)s lesson will be taught by %(teacher)s"
+
+msgid "Оцените прошедший урок"
+msgstr "Rate the completed lesson"
+
+msgid "Поставьте оценку уроку группы %(group)s (1–5 ★)"
+msgstr "Please rate the %(group)s lesson (1–5 ★)"
+
+msgid "Новая оценка урока"
+msgstr "New lesson rating"
+
+msgid "Новый анонимный отзыв (%(stars)s ★). Текущий рейтинг: %(rating)s"
+msgstr "New anonymous rating (%(stars)s ★). Current rating: %(rating)s"
+
+msgid "Критический отзыв об уроке"
+msgstr "Critical lesson rating"
+
+msgid "Урок %(group)s (%(teacher)s) получил оценку %(stars)s ★"
+msgstr "Lesson %(group)s (%(teacher)s) received %(stars)s ★"
+
+msgid "Новое домашнее задание"
+msgstr "New homework"
+
+msgid "Студент сдал ДЗ"
+msgstr "Homework submitted"
+
+msgid "%(student)s сдал(а) задание «%(title)s»"
+msgstr "%(student)s submitted «%(title)s»"
+
+msgid "Домашнее задание проверено"
+msgstr "Homework graded"
+
+msgid "%(title)s — оценка: %(score)s/100"
+msgstr "%(title)s — score: %(score)s/100"
+
+msgid "Новый лид в CRM"
+msgstr "New CRM lead"
+
+msgid "Напомнить о пробном за 2 часа"
+msgstr "Remind about trial 2 hours before"
+
+msgid "Выставлена оценка за урок"
+msgstr "Lesson grade posted"
+
+msgid "%(group)s: оценка %(grade)s"
+msgstr "%(group)s: grade %(grade)s"
+
+msgid "Новые результаты Mock Test"
+msgstr "New Mock Test results"
+
+msgid "Общий балл: %(overall)s"
+msgstr "Overall score: %(overall)s"
+
+msgid "Напоминание об оплате"
+msgstr "Payment reminder"
+
+msgid "Срок оплаты за обучение наступит через %(days)s дн. (%(due)s)"
+msgstr "Tuition payment is due in %(days)s days (%(due)s)"
+
+msgid "Срок оплаты истёк сегодня"
+msgstr "Payment is due today"
+
+msgid "Пожалуйста, внесите оплату за обучение сегодня."
+msgstr "Please make your tuition payment today."
+
+msgid "Новый должник"
+msgstr "New debtor"
+
+msgid "%(student)s: срок оплаты %(due)s, баланс %(balance)s"
+msgstr "%(student)s: due %(due)s, balance %(balance)s"
+
+msgid "Скоро начнётся урок"
+msgstr "Lesson starting soon"
+
+msgid "%(group)s в %(time)s (кабинет %(room)s)"
+msgstr "%(group)s at %(time)s (room %(room)s)"
+
+msgid "Урок через 30 минут"
+msgstr "Lesson in 30 minutes"
+
+msgid "%(group)s в %(time)s (кабинет %(room)s). Откройте журнал посещаемости."
+msgstr "%(group)s at %(time)s (room %(room)s). Open the attendance register."
+
+msgid "Не отмечена посещаемость"
+msgstr "Attendance not marked"
+
+msgid "Урок %(group)s завершился более часа назад, но журнал пуст."
+msgstr "Lesson %(group)s ended over an hour ago, but attendance is empty."
+
+msgid "Перезвонить сегодня"
+msgstr "Call back today"
+
+msgid "Оценить можно только урок, на котором вы присутствовали."
+msgstr "You can only rate a lesson that you attended."
+
+msgid "Вы уже оценили этот урок."
+msgstr "You have already rated this lesson."
+
+msgid "Проверьте данные"
+msgstr "Check the data"
+
+msgid "Недостаточно прав или неверные данные"
+msgstr "Insufficient permissions or invalid data"
+
+msgid "Включить уведомления"
+msgstr "Enable notifications"
+
+msgid "Прочитать все"
+msgstr "Mark all read"
+
+msgid "Нет уведомлений"
+msgstr "No notifications"
+
+msgid "Спасибо за оценку!"
+msgstr "Thank you for your rating!"
+
+msgid "Ваш анонимный отзыв сохранён."
+msgstr "Your anonymous feedback has been saved."
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Оценка урока"
+msgstr "Rate lesson"
+
+msgid "Комментарий (необязательно)"
+msgstr "Comment (optional)"
+
+msgid "Что понравилось или что можно улучшить?"
+msgstr "What went well or could be improved?"
+
+msgid "Сохранение..."
+msgstr "Saving..."
+
+msgid "Отправить оценку"
+msgstr "Submit rating"
+
+msgid "Срок"
+msgstr "Deadline"
+
+msgid "Материал задания"
+msgstr "Task attachment"
+
+msgid "Комментарий преподавателя"
+msgstr "Teacher comment"
+
+msgid "Комментарий к работе (необязательно)"
+msgstr "Submission note (optional)"
+
+msgid "Обновить сдачу"
+msgstr "Update submission"
+
+msgid "Выполнено"
+msgstr "Complete"
+
+msgid "Всего"
+msgstr "Total"
+
+msgid "Проверить работы"
+msgstr "Review submissions"
+
+msgid "Нет данных"
+msgstr "No data"
+
+msgid "Файл ученика"
+msgstr "Student file"
+
+msgid "Комментарий"
+msgstr "Comment"
+
+msgid "Оценить"
+msgstr "Grade"

@@ -1,0 +1,88 @@
+{% load i18n %}
+<div id="hw-board" class="hwGrid">
+  {% for item in items %}
+    <article class="box hwCard" id="hw-card-{{ item.hw.id }}">
+      <div class="hwHead">
+        <div>
+          <span class="badge positive">{{ item.hw.group.name }}</span>
+          <h3>{{ item.hw.title|default:item.hw.text }}</h3>
+        </div>
+        <div class="hwDeadline muted">
+          <span>{% trans "Срок" %}:</span>
+          <time>{{ item.hw.deadline|date:"d.m.Y H:i" }}</time>
+        </div>
+      </div>
+
+      {% if item.hw.description %}
+        <p class="hwDesc">{{ item.hw.description }}</p>
+      {% endif %}
+
+      {% if item.hw.attachment %}
+        <a class="tab" href="/media/{{ item.hw.attachment.name }}" target="_blank" rel="noopener">
+          {% trans "Материал задания" %}
+        </a>
+      {% endif %}
+
+      {% if is_student %}
+        <div class="hwStatusRow">
+          {% if item.sub.status == 'graded' %}
+            <span class="badge positive">{% trans "Проверено" %} · {{ item.sub.score }}/100</span>
+          {% elif item.sub.status == 'submitted' %}
+            <span class="badge warning">{% trans "Сдано" %}</span>
+          {% else %}
+            <span class="badge">{% trans "Выдано" %}</span>
+          {% endif %}
+          {% if item.sub.submitted_at %}
+            <time class="muted">{{ item.sub.submitted_at|date:"d.m H:i" }}</time>
+          {% endif %}
+        </div>
+
+        {% if item.sub.teacher_comment %}
+          <div class="hwFeedback">
+            <strong>{% trans "Комментарий преподавателя" %}:</strong> {{ item.sub.teacher_comment }}
+          </div>
+        {% endif %}
+
+        {% if item.sub.status != 'graded' %}
+          <form hx-post="/partials/homework/{{ item.hw.id }}/submit"
+                hx-target="#hw-board"
+                hx-swap="outerHTML"
+                hx-encoding="multipart/form-data"
+                hx-indicator="#hw-ind-{{ item.hw.id }}"
+                data-loading-form="1"
+                class="hwForm">
+            {% csrf_token %}
+            <input type="text" name="student_comment" value="{{ item.sub.student_comment }}" placeholder="{% trans 'Комментарий к работе (необязательно)' %}">
+            <input type="file" name="attachment" class="hwFile">
+            <button type="submit" class="primary" data-loading-text="{% trans 'Сохранение...' %}">
+              <span>{% if item.sub.status == 'submitted' %}{% trans "Обновить сдачу" %}{% else %}{% trans "Выполнено" %}{% endif %}</span>
+              <span id="hw-ind-{{ item.hw.id }}" class="htmx-indicator inlineSpinner" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </span>
+            </button>
+          </form>
+        {% endif %}
+      {% else %}
+        <div class="hwStatusRow">
+          <span class="badge">{% trans "Всего" %}: {{ item.total }}</span>
+          <span class="badge warning">{% trans "Сдано" %}: {{ item.submitted }}</span>
+          <span class="badge positive">{% trans "Проверено" %}: {{ item.graded }}</span>
+          <button type="button"
+                  class="tab flexend"
+                  hx-get="/partials/homework/{{ item.hw.id }}/submissions"
+                  hx-target="#hw-subs-{{ item.hw.id }}"
+                  hx-swap="innerHTML"
+                  hx-indicator="#hw-sub-ind-{{ item.hw.id }}">
+            <span>{% trans "Проверить работы" %}</span>
+            <span id="hw-sub-ind-{{ item.hw.id }}" class="htmx-indicator inlineSpinner" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </span>
+          </button>
+        </div>
+        <div id="hw-subs-{{ item.hw.id }}" class="hwSubsWrap"></div>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="empty box">{% trans "Нет данных" %}</div>
+  {% endfor %}
+</div>

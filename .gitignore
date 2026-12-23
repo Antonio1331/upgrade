@@ -1,4 +1,5 @@
 .env
+.vendor/
 .venv/
 *.sqlite3
 *.sqlite3-wal
@@ -6,3 +7,4 @@
 __pycache__/
 node_modules/
 .next/
+media/

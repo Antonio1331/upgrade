@@ -63,6 +63,7 @@ new|Yangi lid|Новый лид|New lead
 booked|Sinovga yozish|Записать на пробный|Book trial
 trial|Sinovga yozildi|Записан на пробный|Trial booked
 attended|Sinovga keldi|Посетил пробный|Attended trial
+confirmed|Tasdiqlandi|Подтверждено|Confirmed
 paid|To‘ladi|Оплатил|Paid
 lost|Rad etish|Отказ|Decline
 reason|Rad etish sababi|Причина отказа|Reason for declining
@@ -116,6 +117,7 @@ empty|Ma’lumot yo‘q|Нет данных|No data
 conflict|Xona, guruh yoki o‘qituvchi band|Кабинет, группа или преподаватель заняты|Room, group or teacher already booked
 timeError|Vaqtni tekshiring|Проверьте время|Check the time
 invalid|Ma’lumotlarni tekshiring|Проверьте данные|Check the data
+usernameTaken|Bu login band, boshqasini tanlang|Такой логин уже занят, выберите другой|That username is taken; choose another
 failed|Ulanish xatosi|Ошибка соединения|Connection failed
 logout|Chiqish|Выйти|Sign out
 profile|Profil|Профиль|Profile
@@ -142,6 +144,29 @@ access|Kirish huquqlari|Доступ и контроль|Access and oversight
 live|Jonli|Онлайн|Live
 stale|Aloqa yo‘q|Нет связи|Offline
 switch|Demo rolini tanlash|Выбор демороли|Demo role
+title|Sarlavha|Заголовок|Title
+description|Tavsif|Описание|Description
+attachment|Fayl (ixtiyoriy)|Файл (необязательно)|Attachment (optional)
+rateLesson|Darsni baholash|Оценить урок|Rate lesson
+attendanceRequired|Faqat qatnashgan darsni baholash mumkin|Оценить можно только посещённый урок|You can only rate an attended lesson
+alreadyRated|Bu dars allaqachon baholangan|Вы уже оценили этот урок|You already rated this lesson
+enablePush|Bildirishnomalarni yoqish|Включить уведомления|Enable notifications
+pushEnabled|Bildirishnomalar yoqilgan|Уведомления включены|Notifications enabled
+pushBlocked|Brauzerda taqiqlangan|Заблокировано в браузере|Blocked in browser
+pushUnsupported|Brauzer qo‘llab-quvvatlamaydi|Не поддерживается браузером|Not supported
+disablePush|O‘chirish|Отключить|Disable
+rawRating|O‘rtacha ball|Средний балл|Average score
+weightedRating|Umumiy reyting|Общий рейтинг|Weighted rating
+reviewsCount|Sharhlar|Отзывов|Reviews
+recentReviews|Anonim sharhlar|Анонимные отзывы|Anonymous feedback
+saving|Saqlanmoqda...|Сохранение...|Saving...
+signingIn|Kirish...|Вход...|Signing in...
+markAllRead|Barchasini o‘qish|Прочитать все|Mark all read
+noNotifications|Bildirishnomalar yo‘q|Нет уведомлений|No notifications
+hwAssigned|Berildi|Выдано|Assigned
+hwSubmitted|Topshirildi|Сдано|Submitted
+hwGraded|Tekshirildi|Проверено|Graded
+loading|Yuklanmoqda...|Загрузка...|Loading...
 `
   .trim()
   .split("\n")

@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 
 
 class Payment(m.Model):
+    request_id = m.UUIDField(null=True, blank=True, unique=True)
     student = m.ForeignKey(
         "users.User", on_delete=m.PROTECT, limit_choices_to={"role": "student"}
     )

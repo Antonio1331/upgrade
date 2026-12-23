@@ -20,7 +20,11 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 INSTALLED_APPS = [
     "django.contrib." + x for x in ("auth", "contenttypes", "sessions", "staticfiles")
-] + ["apps." + x for x in ("users", "crm", "academics", "finance", "audit")]
+] + [
+    "apps." + x
+    for x in ("crm", "academics", "finance", "audit", "notifications")
+]
+INSTALLED_APPS.insert(4, "apps.users.apps.UsersConfig")
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -51,20 +55,30 @@ else:
             "OPTIONS": {
                 "timeout": 30,
                 "transaction_mode": "IMMEDIATE",
-                "init_command": "PRAGMA journal_mode=WAL;",
+                "init_command": "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=30000; PRAGMA synchronous=NORMAL;",
             },
         }
     }
 AUTH_USER_MODEL = "users.User"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LANGUAGE_CODE = "uz"
+LANGUAGE_CODE = "ru"
 LANGUAGES = [("uz", "O‘zbekcha"), ("ru", "Русский"), ("en", "English")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+LANGUAGE_COOKIE_NAME = "django_language"
 USE_I18N = True
 TIME_ZONE = "Asia/Tashkent"
 USE_TZ = True
 STATIC_URL = "/ui/"
 STATICFILES_DIRS = [BASE_DIR / "public/ui"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:admin@upgrade.academy")
+PWA_MANIFEST_PATH = "/manifest.json"
+PWA_SERVICE_WORKER_PATH = "/service-worker.js"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -78,14 +92,7 @@ TEMPLATES = [
         },
     }
 ]
-AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation." + x}
-    for x in (
-        "MinimumLengthValidator",
-        "CommonPasswordValidator",
-        "NumericPasswordValidator",
-    )
-]
+AUTH_PASSWORD_VALIDATORS = []
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.getenv("SECURE_COOKIES") == "1"
 SECURE_SSL_REDIRECT = os.getenv("SSL_REDIRECT") == "1"
 if os.getenv("TRUST_HTTPS_PROXY") == "1" or os.getenv("RENDER") == "true":

@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 
 
 class Lead(m.Model):
+    request_id = m.UUIDField(null=True, blank=True, unique=True)
     created = m.DateField(default=localdate)
     name = m.CharField(max_length=120)
     phone = m.CharField(max_length=32)

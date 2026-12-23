@@ -1,0 +1,8 @@
+{% load i18n %}
+<div class="hwSubsList">
+  {% for sub in submissions %}
+    {% include "partials/homework_submission_row.html" %}
+  {% empty %}
+    <div class="empty">{% trans "Нет данных" %}</div>
+  {% endfor %}
+</div>

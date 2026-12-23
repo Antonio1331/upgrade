@@ -1,8 +1,9 @@
-from django.utils.timezone import localdate
+from django.utils.timezone import localdate, now
 import uuid
 from django.db import models as m, transaction
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.utils.translation import gettext_lazy as _
 from apps.users.models import User
 
 
@@ -107,10 +108,60 @@ class Attendance(m.Model):
 
 
 class Homework(m.Model):
-    group = m.ForeignKey(Group, on_delete=m.PROTECT)
-    text = m.TextField()
-    deadline = m.DateField()
+    request_id = m.UUIDField(null=True, blank=True, unique=True)
+    group = m.ForeignKey(Group, on_delete=m.PROTECT, related_name="homeworks")
+    lesson = m.ForeignKey(
+        Lesson, on_delete=m.SET_NULL, null=True, blank=True, related_name="homeworks"
+    )
+    teacher = person("teacher", related_name="given_homeworks", null=True, blank=True)
+    title = m.CharField(max_length=160, blank=True, default="")
+    description = m.TextField(blank=True, default="")
+    text = m.TextField(blank=True, default="")
+    attachment = m.FileField(upload_to="homework/tasks/", null=True, blank=True)
+    deadline = m.DateTimeField()
+    created_at = m.DateTimeField(default=now)
     completed = m.ManyToManyField(User, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.title and self.text:
+            self.title = self.text.splitlines()[0][:160]
+        if not self.description and self.text:
+            self.description = self.text
+        if not self.text:
+            self.text = self.description or self.title
+        if not self.teacher_id and self.group_id:
+            self.teacher_id = self.group.teacher_id
+        super().save(*args, **kwargs)
+
+
+class HomeworkSubmission(m.Model):
+    class Status(m.TextChoices):
+        ASSIGNED = "assigned", _("Выдано")
+        SUBMITTED = "submitted", _("Сдано")
+        GRADED = "graded", _("Проверено")
+
+    homework = m.ForeignKey(
+        Homework, on_delete=m.CASCADE, related_name="submissions"
+    )
+    student = person("student", related_name="homework_submissions")
+    status = m.CharField(
+        max_length=12, choices=Status, default=Status.ASSIGNED, db_index=True
+    )
+    student_comment = m.TextField(blank=True)
+    attachment = m.FileField(upload_to="homework/submissions/", null=True, blank=True)
+    score = m.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(100)]
+    )
+    teacher_comment = m.TextField(blank=True)
+    submitted_at = m.DateTimeField(null=True, blank=True)
+    graded_at = m.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["homework", "student"], name="unique_homework_submission"
+            )
+        ]
 
 
 class MockTestResult(m.Model):
@@ -134,6 +185,29 @@ class Review(m.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)]
     )
     comment = m.TextField(blank=True)
+
+
+class LessonRating(m.Model):
+    lesson = m.ForeignKey(Lesson, on_delete=m.CASCADE, related_name="ratings")
+    teacher = person("teacher", related_name="lesson_ratings")
+    stars = m.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    comment = m.TextField(blank=True)
+    created_at = m.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class LessonRatingVote(m.Model):
+    lesson = m.ForeignKey(Lesson, on_delete=m.CASCADE, related_name="rating_votes")
+    student = person("student", related_name="lesson_rating_votes")
+    created_at = m.DateTimeField(default=now)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["lesson", "student"], name="unique_lesson_rating_vote"
+            )
+        ]
 
 
 class Certificate(m.Model):

@@ -1,0 +1,215 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: uz\n"
+
+msgid "To‘lov"
+msgstr "To‘lov"
+
+msgid "Dars"
+msgstr "Dars"
+
+msgid "Uy vazifasi"
+msgstr "Uy vazifasi"
+
+msgid "Reyting"
+msgstr "Reyting"
+
+msgid "CRM"
+msgstr "CRM"
+
+msgid "Tizim"
+msgstr "Tizim"
+
+msgid "Выдано"
+msgstr "Berildi"
+
+msgid "Сдано"
+msgstr "Topshirildi"
+
+msgid "Проверено"
+msgstr "Tekshirildi"
+
+msgid "Назначена замена"
+msgstr "O‘rinbosar tayinlandi"
+
+msgid "Вы назначены на урок группы %(group)s (%(dt)s)"
+msgstr "Siz %(group)s guruhining darsiga tayinlandingiz (%(dt)s)"
+
+msgid "Замена преподавателя"
+msgstr "O‘qituvchi almashtirildi"
+
+msgid "Сегодняшний урок группы %(group)s проведёт %(teacher)s"
+msgstr "Bugungi %(group)s guruh darsini %(teacher)s o‘tadi"
+
+msgid "Оцените прошедший урок"
+msgstr "O‘tgan darsni baholang"
+
+msgid "Поставьте оценку уроку группы %(group)s (1–5 ★)"
+msgstr "%(group)s guruhining darsini baholang (1–5 ★)"
+
+msgid "Новая оценка урока"
+msgstr "Yangi dars bahosi"
+
+msgid "Новый анонимный отзыв (%(stars)s ★). Текущий рейтинг: %(rating)s"
+msgstr "Yangi anonim sharh (%(stars)s ★). Joriy reyting: %(rating)s"
+
+msgid "Критический отзыв об уроке"
+msgstr "Dars bo‘yicha tanqidiy fikr"
+
+msgid "Урок %(group)s (%(teacher)s) получил оценку %(stars)s ★"
+msgstr "%(group)s darsi (%(teacher)s) %(stars)s ★ baho oldi"
+
+msgid "Новое домашнее задание"
+msgstr "Yangi uy vazifasi"
+
+msgid "Студент сдал ДЗ"
+msgstr "O‘quvchi vazifani topshirdi"
+
+msgid "%(student)s сдал(а) задание «%(title)s»"
+msgstr "%(student)s «%(title)s» vazifasini topshirdi"
+
+msgid "Домашнее задание проверено"
+msgstr "Uy vazifasi tekshirildi"
+
+msgid "%(title)s — оценка: %(score)s/100"
+msgstr "%(title)s — baho: %(score)s/100"
+
+msgid "Новый лид в CRM"
+msgstr "CRMda yangi lid"
+
+msgid "Напомнить о пробном за 2 часа"
+msgstr "Sinov darsi haqida 2 soat oldin eslatish"
+
+msgid "Выставлена оценка за урок"
+msgstr "Dars uchun baho qo‘yildi"
+
+msgid "%(group)s: оценка %(grade)s"
+msgstr "%(group)s: baho %(grade)s"
+
+msgid "Новые результаты Mock Test"
+msgstr "Yangi Mock Test natijalari"
+
+msgid "Общий балл: %(overall)s"
+msgstr "Umumiy ball: %(overall)s"
+
+msgid "Напоминание об оплате"
+msgstr "To‘lov eslatmasi"
+
+msgid "Срок оплаты за обучение наступит через %(days)s дн. (%(due)s)"
+msgstr "O‘qish uchun to‘lov muddatiga %(days)s kun qoldi (%(due)s)"
+
+msgid "Срок оплаты истёк сегодня"
+msgstr "To‘lov muddati bugun tugadi"
+
+msgid "Пожалуйста, внесите оплату за обучение сегодня."
+msgstr "Iltimos, bugun o‘qish uchun to‘lovni amalga oshiring."
+
+msgid "Новый должник"
+msgstr "Yangi qarzdor"
+
+msgid "%(student)s: срок оплаты %(due)s, баланс %(balance)s"
+msgstr "%(student)s: to‘lov sanasi %(due)s, balans %(balance)s"
+
+msgid "Скоро начнётся урок"
+msgstr "Tez orada dars boshlanadi"
+
+msgid "%(group)s в %(time)s (кабинет %(room)s)"
+msgstr "%(group)s — %(time)s da (xona %(room)s)"
+
+msgid "Урок через 30 минут"
+msgstr "30 daqiqadan so‘ng dars"
+
+msgid "%(group)s в %(time)s (кабинет %(room)s). Откройте журнал посещаемости."
+msgstr "%(group)s — %(time)s da (xona %(room)s). Davomat jurnalini oching."
+
+msgid "Не отмечена посещаемость"
+msgstr "Davomat belgilanmagan"
+
+msgid "Урок %(group)s завершился более часа назад, но журнал пуст."
+msgstr "%(group)s darsi bir soatdan ko‘proq vaqt oldin tugagan, lekin jurnal bo‘sh."
+
+msgid "Перезвонить сегодня"
+msgstr "Bugun qo‘ng‘iroq qilish"
+
+msgid "Оценить можно только урок, на котором вы присутствовали."
+msgstr "Faqat o‘zingiz qatnashgan darsni baholashingiz mumkin."
+
+msgid "Вы уже оценили этот урок."
+msgstr "Siz bu darsni allaqachon baholagansiz."
+
+msgid "Проверьте данные"
+msgstr "Ma’lumotlarni tekshiring"
+
+msgid "Недостаточно прав или неверные данные"
+msgstr "Huquqlar yetarli emas yoki ma’lumotlar noto‘g‘ri"
+
+msgid "Включить уведомления"
+msgstr "Bildirishnomalarni yoqish"
+
+msgid "Прочитать все"
+msgstr "Barchasini o‘qish"
+
+msgid "Нет уведомлений"
+msgstr "Bildirishnomalar yo‘q"
+
+msgid "Спасибо за оценку!"
+msgstr "Baholaganingiz uchun rahmat!"
+
+msgid "Ваш анонимный отзыв сохранён."
+msgstr "Anonim sharhingiz saqlandi."
+
+msgid "Закрыть"
+msgstr "Yopish"
+
+msgid "Оценка урока"
+msgstr "Darsni baholash"
+
+msgid "Комментарий (необязательно)"
+msgstr "Izoh (ixtiyoriy)"
+
+msgid "Что понравилось или что можно улучшить?"
+msgstr "Nima yoqdi yoki nimani yaxshilash mumkin?"
+
+msgid "Сохранение..."
+msgstr "Saqlanmoqda..."
+
+msgid "Отправить оценку"
+msgstr "Bahoni yuborish"
+
+msgid "Срок"
+msgstr "Muddat"
+
+msgid "Материал задания"
+msgstr "Vazifa materiali"
+
+msgid "Комментарий преподавателя"
+msgstr "O‘qituvchi izohi"
+
+msgid "Комментарий к работе (необязательно)"
+msgstr "Ishga izoh (ixtiyoriy)"
+
+msgid "Обновить сдачу"
+msgstr "Topshirishni yangilash"
+
+msgid "Выполнено"
+msgstr "Bajarildi"
+
+msgid "Всего"
+msgstr "Jami"
+
+msgid "Проверить работы"
+msgstr "Ishlarni tekshirish"
+
+msgid "Нет данных"
+msgstr "Ma’lumot yo‘q"
+
+msgid "Файл ученика"
+msgstr "O‘quvchi fayli"
+
+msgid "Комментарий"
+msgstr "Izoh"
+
+msgid "Оценить"
+msgstr "Baholash"

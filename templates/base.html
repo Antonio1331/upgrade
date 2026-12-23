@@ -2,22 +2,38 @@
 <!doctype html>
 <html lang="ru">
 <head>
-    <link rel="icon" href="/ui/upgrade.svg" />
+    <link rel="icon" href="/ui/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/ui/icon-180.png" sizes="180x180" />
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0F172A">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>{% block title %}Upgrade Languages Academy{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
+    <script>
+      (function () {
+        var lang = localStorage.lang || 'ru';
+        var dark = localStorage.dark === 'true';
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.lang = lang;
+        document.cookie = 'django_language=' + encodeURIComponent(lang) + '; path=/; max-age=31536000; SameSite=Lax';
+      })();
+    </script>
 </head>
 <body>
+<div id="top-loader" aria-hidden="true"></div>
 {% block content %}
     {% if user.is_authenticated %}
         {% include 'dashboard.html' %}
     {% else %}
         <main class="login">
-            <form class="box" method="post">
+            <form class="box" method="post" data-loading-form="login">
                 {% csrf_token %}
                 <div class="brand"><img src="/ui/upgrade.svg" alt=""><b>UPGRADE<em>LANGUAGES ACADEMY</em></b></div>
-                <select aria-label="Language" onchange="localStorage.lang=this.value;location.reload()">
+                <select aria-label="Language" onchange="localStorage.lang=this.value;document.cookie='django_language='+encodeURIComponent(this.value)+'; path=/; max-age=31536000; SameSite=Lax';location.reload()">
                     <option value="uz">O‘zbekcha</option>
                     <option value="ru">Русский</option>
                     <option value="en">English</option>
@@ -25,7 +41,7 @@
                 <label><span>Login</span><input name="username" required autocomplete="username"></label>
                 <label><span>Parol</span><input name="password" type="password" required autocomplete="current-password"></label>
                 {% if failed %}<small class="negative">!</small>{% endif %}
-                <button class="primary">Kirish</button>
+                <button type="submit" class="primary">Kirish</button>
             </form>
         </main>
         <script>
@@ -44,5 +60,117 @@
         </script>
     {% endif %}
 {% endblock %}
+<script>
+  (function () {
+    var bar = document.getElementById('top-loader');
+    var timer = null;
+    var spinnerSvg = '<svg class="btnSpinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity="0.25"/><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/></svg>';
+
+    function startBar() {
+      if (!bar) return;
+      clearTimeout(timer);
+      bar.classList.remove('done');
+      bar.classList.add('active');
+    }
+    function endBar() {
+      if (!bar) return;
+      bar.classList.add('done');
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        bar.classList.remove('active', 'done');
+      }, 240);
+    }
+    window.erpLoader = { start: startBar, done: endBar, spinnerSvg: spinnerSvg };
+
+    function setButtonLoading(btn, loading) {
+      if (!btn) return;
+      var lang = localStorage.lang || 'ru';
+      var labels = { uz: 'Yuklanmoqda...', ru: 'Загрузка...', en: 'Loading...' };
+      if (loading) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+        btn.innerHTML = spinnerSvg + '<span>' + (btn.dataset.loadingText || labels[lang] || labels.ru) + '</span>';
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'cursor-not-allowed');
+        if (btn.dataset.origHtml) {
+          btn.innerHTML = btn.dataset.origHtml;
+          delete btn.dataset.origHtml;
+        }
+      }
+    }
+
+    function setFormLoading(form, loading) {
+      if (!form) return;
+      var btn = form.querySelector('button[type="submit"], button:not([type])');
+      if (!btn) return;
+      var lang = localStorage.lang || 'ru';
+      var isLogin = form.dataset.loadingForm === 'login';
+      var textMap = isLogin
+        ? { uz: 'Kirish...', ru: 'Вход...', en: 'Signing in...' }
+        : { uz: 'Saqlanmoqda...', ru: 'Сохранение...', en: 'Saving...' };
+      if (loading) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+        var label = btn.dataset.loadingText || textMap[lang] || textMap.ru;
+        btn.innerHTML = spinnerSvg + '<span>' + label + '</span>';
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'cursor-not-allowed');
+        if (btn.dataset.origHtml) {
+          btn.innerHTML = btn.dataset.origHtml;
+          delete btn.dataset.origHtml;
+        }
+      }
+    }
+    window.erpSetFormLoading = setFormLoading;
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      startBar();
+      setFormLoading(form, true);
+    });
+
+    document.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest('a[href]');
+      if (!link) return;
+      var href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (link.origin === location.origin) startBar();
+    });
+
+    document.addEventListener('htmx:beforeRequest', function (e) {
+      startBar();
+      var elt = e.detail && e.detail.elt;
+      if (elt && elt.tagName === 'FORM') setFormLoading(elt, true);
+      else if (elt && elt.tagName === 'BUTTON') setButtonLoading(elt, true);
+    });
+    document.addEventListener('htmx:afterRequest', function (e) {
+      endBar();
+      var elt = e.detail && e.detail.elt;
+      if (elt && elt.tagName === 'FORM') setFormLoading(elt, false);
+      else if (elt && elt.tagName === 'BUTTON') setButtonLoading(elt, false);
+    });
+    document.addEventListener('htmx:sendError', function (e) {
+      endBar();
+      var elt = e.detail && e.detail.elt;
+      if (elt && elt.tagName === 'FORM') setFormLoading(elt, false);
+      else if (elt && elt.tagName === 'BUTTON') setButtonLoading(elt, false);
+    });
+    document.addEventListener('htmx:responseError', function (e) {
+      endBar();
+      var elt = e.detail && e.detail.elt;
+      if (elt && elt.tagName === 'FORM') setFormLoading(elt, false);
+      else if (elt && elt.tagName === 'BUTTON') setButtonLoading(elt, false);
+    });
+    window.addEventListener('pageshow', function () {
+      endBar();
+      document.querySelectorAll('form').forEach(function (f) { setFormLoading(f, false); });
+    });
+  })();
+</script>
 </body>
 </html>
